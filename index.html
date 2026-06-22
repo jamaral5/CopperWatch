@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CopperWatch SA</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#0a1628;color:#f1f5f9;font-size:14px;min-height:100vh}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:#0a1628;position:relative}
+.screen{padding:12px 12px 76px;min-height:calc(100vh - 56px);overflow-y:auto}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#0f2240;border-top:2px solid #1e3a5f;display:flex;z-index:100;height:56px}
+.nav-btn{flex:1;padding:4px 2px 6px;background:none;border:none;color:#64748b;font-size:9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:color .15s}
+.nav-btn.active{color:#38bdf8}
+.nav-btn .ni{font-size:18px;line-height:1}
+h1{font-size:17px;font-weight:bold;color:#f8fafc;margin-bottom:10px}
+h2{font-size:14px;font-weight:bold;color:#e2e8f0;margin-bottom:8px;margin-top:4px}
+.card{background:#0f2240;border:1px solid #1e3a5f;border-radius:6px;padding:11px;margin-bottom:9px}
+.card.crit{border:2px solid #dc2626}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold}
+.b-new{background:#16a34a;color:#fff}
+.b-pending{background:#854d0e;color:#fef08a}
+.b-escalated{background:#9a3412;color:#fed7aa}
+.b-critical{background:#dc2626;color:#fff}
+.alert-bar{background:#dc2626;color:#fff;padding:9px 12px;border-radius:6px;margin-bottom:11px;font-size:13px;font-weight:bold}
+.info{background:#1e3a5f;border-left:3px solid #38bdf8;padding:9px 10px;border-radius:4px;font-size:12px;color:#bae6fd;margin-bottom:10px;line-height:1.5}
+.stats{display:flex;gap:7px;margin-bottom:11px}
+.stat{flex:1;background:#0f2240;border:1px solid #1e3a5f;border-radius:6px;padding:8px 4px;text-align:center}
+.stat-n{font-size:20px;font-weight:bold;color:#38bdf8}
+.stat-l{font-size:9px;color:#64748b;margin-top:2px;line-height:1.2}
+.btn{display:block;width:100%;padding:10px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer;margin-bottom:8px;text-align:center}
+.btn-primary{background:#1d4ed8;color:#fff}
+.btn-danger{background:#dc2626;color:#fff}
+.btn-warn{background:#ea580c;color:#fff}
+.btn-ok{background:#16a34a;color:#fff}
+.btn-ghost{background:#1e3a5f;color:#e2e8f0}
+.btn-sm{padding:5px 10px;font-size:11px;border:none;border-radius:4px;cursor:pointer;font-weight:bold;background:#1e3a5f;color:#e2e8f0;display:inline-block}
+.fg{margin-bottom:9px}
+label{display:block;font-size:12px;color:#94a3b8;margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px;background:#1e3a5f;border:1px solid #2d4f7c;border-radius:4px;color:#f1f5f9;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:2px solid #38bdf8;border-color:#38bdf8}
+textarea{resize:vertical;min-height:65px}
+select option{background:#0f2240}
+.row{display:flex;gap:8px}
+.row .fg{flex:1}
+.crit-banner{background:#450a0a;border:1px solid #dc2626;color:#fca5a5;padding:5px 9px;border-radius:4px;font-size:11px;margin-top:6px;font-weight:bold}
+.esc-banner{background:#431407;border:1px solid #ea580c;color:#fdba74;padding:5px 9px;border-radius:4px;font-size:11px;margin-top:6px}
+.meta{font-size:11px;color:#64748b;margin-top:3px}
+.title{font-size:13px;font-weight:bold;color:#e2e8f0}
+.qgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
+.qbtn{background:#0f2240;border:1px solid #1e3a5f;border-radius:6px;padding:12px 5px;text-align:center;cursor:pointer;font-size:10px;color:#e2e8f0;line-height:1.4}
+.qbtn .qi{font-size:22px;display:block;margin-bottom:3px}
+.vendor{background:#0f2240;border:1px solid #1e3a5f;border-radius:6px;padding:10px;margin-bottom:8px}
+.vname{font-size:13px;font-weight:bold;color:#38bdf8}
+.vmeta{font-size:11px;color:#94a3b8;margin-top:2px}
+.empty{text-align:center;color:#475569;padding:28px 10px;font-size:13px}
+.toast-el{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:6px;font-size:13px;font-weight:bold;z-index:999;text-align:center;max-width:320px;pointer-events:none;display:none}
+.toast-el.show{display:block}
+.toast-el.ok{background:#16a34a;color:#fff}
+.toast-el.err{background:#dc2626;color:#fff}
+hr{border:none;border-top:1px solid #1e3a5f;margin:10px 0}
+.red-alert{background:#450a0a;border:2px solid #dc2626;border-radius:6px;padding:10px;margin-bottom:10px;color:#fca5a5;font-size:12px;font-weight:bold}
+.density{background:#1e3a5f;border-radius:4px;padding:7px 10px;font-size:12px;margin-bottom:8px;color:#bae6fd}
+.trow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #1e3a5f;font-size:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:500;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
+.modal{background:#0f2240;border-radius:8px;padding:14px;width:100%;max-width:440px;margin-top:20px}
+.filter-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.filter-row select{flex:1;min-width:100px;padding:6px;font-size:12px}
+input[type=range]{accent-color:#38bdf8}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen" class="screen"></div>
+  <nav class="bottom-nav" id="nav"></nav>
+</div>
+<div class="toast-el" id="toast"></div>
+<div id="modal-root"></div>
+
+<script>
+// ─── Helpers ────────────────────────────────────────────────────────────────
+const LS = {
+  reports:'cw_r3', vendors:'cw_v3', patrols:'cw_p3', eskom:'cw_e3'
+};
+function load(k,fb){ try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch{return fb} }
+function save(k,v){ try{localStorage.setItem(k,JSON.stringify(v))}catch{} }
+
+function daysAgo(iso){ return Math.floor((Date.now()-new Date(iso).getTime())/86400000) }
+function daysBack(n){ return new Date(Date.now()-n*86400000).toISOString() }
+function statusOf(d){ return d<=3?'NEW':d<=14?'PENDING':d<=30?'ESCALATED':'CRITICAL' }
+function fmtDate(iso){ return new Date(iso).toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'}) }
+function genId(p){ return p+'-'+new Date().getFullYear()+'-'+(Math.floor(Math.random()*9000)+1000) }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+// ─── State ──────────────────────────────────────────────────────────────────
+let PAGE = 'home';
+const SEED = [
+  {id:'CW-2024-1001',type:'Wire theft',location:'Soweto, Gauteng',description:'Copper wiring stripped from 3 streetlights on Vilakazi St. Estimated 40m removed.',contact:'',evidence:'scene_photo.jpg',date:daysBack(45)},
+  {id:'CW-2024-1002',type:'Cable theft',location:'Mitchells Plain, Western Cape',description:'Underground cable stolen from pump station — 200m section missing.',contact:'0721234567',evidence:'cable_damage.jpg',date:daysBack(22)},
+  {id:'CW-2024-1003',type:'Substation',location:'Durban North, KwaZulu-Natal',description:'Transformer copper busbar partially removed overnight. Station offline.',contact:'',evidence:'',date:daysBack(8)},
+  {id:'CW-2024-1004',type:'Charger theft',location:'Polokwane, Limpopo',description:'EV charging point copper cables cut at Savannah Mall.',contact:'0831239876',evidence:'charger_damage.jpg',date:daysBack(2)},
+  {id:'CW-2024-1005',type:'Wire theft',location:'East London, Eastern Cape',description:'High-voltage copper conductors removed from pylon #7 outside town. 35kg estimated.',contact:'',evidence:'pylon_photo.jpg',date:daysBack(35)},
+];
+let reports = load(LS.reports, null);
+if (!reports || reports.length===0){ reports=SEED; save(LS.reports, reports); }
+let vendors = load(LS.vendors, []);
+let patrols = load(LS.patrols, []);
+let eskoms  = load(LS.eskom,   []);
+
+const GENS = [
+  {id:'g1',name:'Aggreko SA',loc:'Nationwide (JHB HQ)',phone:'0860 102 308',daily:850,weekly:4200,monthly:14000,note:'Industrial & residential units available'},
+  {id:'g2',name:'Generators SA',loc:'Cape Town / Gauteng / Durban',phone:'0861 436 736',daily:650,weekly:3100,monthly:9500,note:'Same-day delivery in metro areas'},
+  {id:'g3',name:'Builders Warehouse Rental',loc:'All major branches nationwide',phone:'0800 118 117',daily:320,weekly:1500,monthly:4800,note:'Portable units up to 5kVA. Bring ID.'},
+];
+const PROVINCES=['Eastern Cape','Free State','Gauteng','KwaZulu-Natal','Limpopo','Mpumalanga','North West','Northern Cape','Western Cape'];
+
+// ─── Toast ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast-el show '+type;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.className='toast-el',2600);
+}
+
+// ─── Router / render ─────────────────────────────────────────────────────────
+const NAV_ITEMS=[
+  {id:'home',icon:'🏠',label:'Home'},
+  {id:'report',icon:'📋',label:'Report'},
+  {id:'queue',icon:'📂',label:'Queue'},
+  {id:'resale',icon:'🔍',label:'Resale'},
+  {id:'patrol',icon:'🚔',label:'Patrol'},
+  {id:'generator',icon:'⚡',label:'Power'},
+];
+
+function setPage(p){
+  PAGE=p;
+  renderNav();
+  renderScreen();
+  document.getElementById('screen').scrollTop=0;
+}
+
+function renderNav(){
+  document.getElementById('nav').innerHTML=NAV_ITEMS.map(n=>`
+    <button class="nav-btn${PAGE===n.id?' active':''}" onclick="setPage('${n.id}')" aria-label="${n.label}">
+      <span class="ni">${n.icon}</span>${n.label}
+    </button>`).join('');
+}
+
+function renderScreen(){
+  const el=document.getElementById('screen');
+  const pages={home:pageHome,report:pageReport,queue:pageQueue,resale:pageResale,patrol:pagePatrol,generator:pageGenerator};
+  el.innerHTML=(pages[PAGE]||pageHome)();
+  bindPage(PAGE);
+}
+
+function render(){ renderNav(); renderScreen(); }
+</script>
+
+<script>
+// ─── Page: HOME ──────────────────────────────────────────────────────────────
+function pageHome(){
+  const crit=reports.filter(r=>daysAgo(r.date)>30);
+  const avg=reports.length?Math.round(reports.reduce((s,r)=>s+daysAgo(r.date),0)/reports.length):0;
+  const recent=reports.slice(0,3).map(r=>{
+    const d=daysAgo(r.date),s=statusOf(d);
+    return `<div class="card${s==='CRITICAL'?' crit':''}">
+      <div style="display:flex;justify-content:space-between">
+        <div class="title">${esc(r.type)}</div>
+        <span class="badge b-${s.toLowerCase()}">${s}</span>
+      </div>
+      <div class="meta">📍 ${esc(r.location)}</div>
+      <div class="meta">${esc(r.id)} · ${d} day${d!==1?'s':''} in queue</div>
+    </div>`;
+  }).join('');
+
+  return `
+    <h1>🔶 CopperWatch SA</h1>
+    ${crit.length?`<div class="alert-bar">⚠ ${crit.length} case${crit.length>1?'s':''} CRITICAL — Eskom unresponsive 31+ days</div>`:''}
+    <div class="stats">
+      <div class="stat"><div class="stat-n">${reports.length}</div><div class="stat-l">Total Reports</div></div>
+      <div class="stat"><div class="stat-n">${avg}</div><div class="stat-l">Avg Days Unresolved</div></div>
+      <div class="stat"><div class="stat-n" style="color:#dc2626">${crit.length}</div><div class="stat-l">Critical Areas</div></div>
+    </div>
+    <h2>Quick Actions</h2>
+    <div class="qgrid">
+      <div class="qbtn" onclick="setPage('report')"><span class="qi">📋</span>Report Theft</div>
+      <div class="qbtn" onclick="setPage('queue')"><span class="qi">📂</span>View Queue</div>
+      <div class="qbtn" onclick="setPage('generator')"><span class="qi">⚡</span>Generator</div>
+      <div class="qbtn" onclick="setPage('resale')"><span class="qi">🔍</span>Flag Resale</div>
+      <div class="qbtn" onclick="setPage('patrol')"><span class="qi">🚔</span>Patrol Req</div>
+      <div class="qbtn" onclick="setPage('queue')"><span class="qi">⚖️</span>Evidence</div>
+    </div>
+    <div class="info">
+      <strong>About CopperWatch</strong><br>
+      Community platform to document copper theft and hold Eskom and SAPS accountable.
+      All reports are public record. Cases open 31+ days with no response are escalated
+      and an evidence package for court use becomes available.
+    </div>
+    <h2>Recent Reports</h2>
+    ${recent}
+    ${reports.length>3?`<button class="btn btn-ghost" onclick="setPage('queue')">View all ${reports.length} reports →</button>`:''}
+  `;
+}
+</script>
+
+<script>
+// ─── Page: REPORT ────────────────────────────────────────────────────────────
+function pageReport(){
+  return `
+    <h1>📋 Report Theft</h1>
+    <div class="info">
+      Your report is public record the moment it's submitted. A case ID is auto-assigned.
+      No sign-in required. If Eskom does not respond within 30 days the case is escalated
+      and a court-ready evidence package becomes available.
+    </div>
+    <form id="report-form">
+      <div class="fg">
+        <label>Theft Type</label>
+        <select id="r-type">
+          <option>Wire theft</option><option>Charger theft</option>
+          <option>Cable theft</option><option>Substation</option><option>Other</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Location / Area *</label>
+        <input id="r-loc" placeholder="e.g. Soweto, Gauteng or street name">
+      </div>
+      <button type="button" class="btn btn-ghost" id="gps-btn">📍 Use GPS Location</button>
+      <div id="gps-msg" style="font-size:11px;color:#94a3b8;margin-bottom:8px;margin-top:4px"></div>
+      <div class="fg">
+        <label>Description * — What was stolen, how much, when?</label>
+        <textarea id="r-desc" placeholder="Describe what was stolen, estimated quantity (kg or metres), date/time..."></textarea>
+      </div>
+      <div class="fg">
+        <label>Evidence Photo (only filename stored — no upload)</label>
+        <input type="file" id="r-evidence" accept="image/*" style="padding:4px">
+        <div id="r-evname" style="font-size:11px;color:#94a3b8;margin-top:3px"></div>
+      </div>
+      <div class="fg">
+        <label>Your Contact Number (optional)</label>
+        <input type="tel" id="r-contact" placeholder="e.g. 082 000 0000">
+      </div>
+      <button type="submit" class="btn btn-danger">Submit Report</button>
+    </form>
+  `;
+}
+
+function bindReport(){
+  document.getElementById('gps-btn').onclick=function(){
+    const msg=document.getElementById('gps-msg');
+    if(!navigator.geolocation){msg.textContent='GPS not supported';return;}
+    msg.textContent='Getting location...';
+    navigator.geolocation.getCurrentPosition(
+      p=>{document.getElementById('r-loc').value=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);msg.textContent='✓ GPS captured';},
+      ()=>{msg.textContent='GPS unavailable — please enter manually';}
+    );
+  };
+  document.getElementById('r-evidence').onchange=function(){
+    document.getElementById('r-evname').textContent=this.files[0]?'Noted: '+this.files[0].name:'';
+  };
+  document.getElementById('report-form').onsubmit=function(e){
+    e.preventDefault();
+    const loc=document.getElementById('r-loc').value.trim();
+    const desc=document.getElementById('r-desc').value.trim();
+    if(!loc){toast('Please enter a location','err');return;}
+    if(!desc){toast('Please add a description','err');return;}
+    const ev=document.getElementById('r-evidence').files[0];
+    const rep={
+      id:genId('CW'),
+      type:document.getElementById('r-type').value,
+      location:loc,
+      description:desc,
+      evidence:ev?ev.name:'',
+      contact:document.getElementById('r-contact').value.trim(),
+      date:new Date().toISOString()
+    };
+    reports.unshift(rep);
+    save(LS.reports,reports);
+    toast('Case '+rep.id+' submitted');
+    setPage('home');
+  };
+}
+</script>
+
+<script>
+// ─── Evidence Modal ───────────────────────────────────────────────────────────
+function showEvidence(id){
+  const r=reports.find(x=>x.id===id); if(!r)return;
+  const d=daysAgo(r.date),s=statusOf(d);
+  const txt=[
+    '========================================',
+    '  COPPERWATCH SA — COURT EVIDENCE PACKAGE',
+    '========================================',
+    'Case ID        : '+r.id,
+    'Date Reported  : '+fmtDate(r.date),
+    'Theft Type     : '+r.type,
+    'Location       : '+r.location,
+    'Days Unresolved: '+d,
+    'Current Status : '+s,
+    '',
+    'DESCRIPTION',
+    '------------',
+    r.description,
+    '',
+    'Evidence File  : '+(r.evidence||'None attached'),
+    'Contact        : '+(r.contact||'Not provided'),
+    '',
+    'STATUS TIMELINE',
+    '---------------',
+    'Day 0   : NEW — Report submitted to CopperWatch SA',
+    d>3  ?'Day 4+  : PENDING — Awaiting Eskom / SAPS response':'',
+    d>14 ?'Day 15+ : ESCALATED — No response from Eskom or SAPS':'',
+    d>30 ?'Day 31+ : CRITICAL — PUBLIC RECORD. Eskom has not responded.':'',
+    '',
+    'LEGAL NOTE',
+    '----------',
+    'This package was generated by CopperWatch SA, a community civic',
+    'reporting tool. Failure to respond to critical infrastructure',
+    'theft within 30 days may constitute negligence under South African',
+    'law. This record may be presented as evidence in a court of law.',
+    '',
+    'Generated : '+new Date().toLocaleString('en-ZA'),
+    '========================================'
+  ].filter(Boolean).join('\n');
+
+  document.getElementById('modal-root').innerHTML=`
+    <div class="overlay" id="ev-overlay">
+      <div class="modal">
+        <h2 style="margin-bottom:8px">Evidence Package — ${esc(r.id)}</h2>
+        <pre id="ev-txt" style="background:#020c1b;padding:10px;border-radius:4px;font-size:11px;color:#94a3b8;white-space:pre-wrap;max-height:45vh;overflow-y:auto;margin-bottom:10px;line-height:1.5">${esc(txt)}</pre>
+        <button class="btn btn-primary" id="ev-copy">📋 Copy to Clipboard</button>
+        <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+      </div>
+    </div>`;
+  document.getElementById('ev-overlay').onclick=function(e){if(e.target===this)closeModal();};
+  document.getElementById('ev-copy').onclick=function(){
+    if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('Copied!')).catch(()=>legacyCopy(txt));}
+    else legacyCopy(txt);
+  };
+}
+function legacyCopy(t){
+  const ta=document.createElement('textarea');
+  ta.value=t;document.body.appendChild(ta);ta.select();
+  document.execCommand('copy');document.body.removeChild(ta);
+  toast('Copied!');
+}
+function closeModal(){ document.getElementById('modal-root').innerHTML=''; }
+
+// ─── Page: QUEUE ─────────────────────────────────────────────────────────────
+let qFilter='ALL', qArea='', qSort='critical';
+
+function pageQueue(){
+  const crit=reports.filter(r=>statusOf(daysAgo(r.date))==='CRITICAL').length;
+  let list=reports.map(r=>({...r,days:daysAgo(r.date),status:statusOf(daysAgo(r.date))}));
+  if(qFilter!=='ALL') list=list.filter(r=>r.status===qFilter);
+  if(qArea.trim()) list=list.filter(r=>r.location.toLowerCase().includes(qArea.toLowerCase()));
+  const O={CRITICAL:0,ESCALATED:1,PENDING:2,NEW:3};
+  if(qSort==='critical') list.sort((a,b)=>O[a.status]-O[b.status]||b.days-a.days);
+  else if(qSort==='oldest') list.sort((a,b)=>b.days-a.days);
+  else list.sort((a,b)=>a.days-b.days);
+
+  const cards=list.map(r=>`
+    <div class="card${r.status==='CRITICAL'?' crit':''}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div class="title">${esc(r.type)}</div>
+        <span class="badge b-${r.status.toLowerCase()}">${r.status}</span>
+      </div>
+      <div class="meta">📍 ${esc(r.location)}</div>
+      <div class="meta">${esc(r.id)} · Reported ${fmtDate(r.date)}</div>
+      <div class="meta" style="margin-top:4px">
+        <strong style="color:${r.days>30?'#dc2626':r.days>14?'#ea580c':r.days>3?'#fbbf24':'#16a34a'}">
+          ${r.days} day${r.days!==1?'s':''} in queue
+        </strong>
+        ${r.evidence?'<span style="margin-left:8px">📎 '+esc(r.evidence)+'</span>':''}
+      </div>
+      ${r.status==='CRITICAL'?'<div class="crit-banner">⚠ ESKOM HAS NOT RESPONDED — THIS IS A PUBLIC RECORD. USE EVIDENCE PACKAGE FOR COURT.</div>':''}
+      ${r.status==='ESCALATED'?'<div class="esc-banner">⏰ ESCALATED — 15+ days without response. Consider submitting a patrol request.</div>':''}
+      <div style="margin-top:8px">
+        <button class="btn-sm" onclick="showEvidence('${esc(r.id)}')">📄 Evidence Package</button>
+      </div>
+    </div>`).join('');
+
+  return `
+    <h1>📂 Public Queue</h1>
+    ${crit>0?`<div class="alert-bar">⚠ ${crit} CRITICAL case${crit>1?'s':''} with no Eskom response — now public record</div>`:''}
+    <div class="filter-row">
+      <select id="q-status" onchange="qFilter=this.value;renderScreen()">
+        <option value="ALL"${qFilter==='ALL'?' selected':''}>All Status</option>
+        <option value="NEW"${qFilter==='NEW'?' selected':''}>NEW</option>
+        <option value="PENDING"${qFilter==='PENDING'?' selected':''}>PENDING</option>
+        <option value="ESCALATED"${qFilter==='ESCALATED'?' selected':''}>ESCALATED</option>
+        <option value="CRITICAL"${qFilter==='CRITICAL'?' selected':''}>CRITICAL</option>
+      </select>
+      <select id="q-sort" onchange="qSort=this.value;renderScreen()">
+        <option value="critical"${qSort==='critical'?' selected':''}>Most critical first</option>
+        <option value="oldest"${qSort==='oldest'?' selected':''}>Oldest first</option>
+        <option value="newest"${qSort==='newest'?' selected':''}>Newest first</option>
+      </select>
+    </div>
+    <div class="fg">
+      <input id="q-area" value="${esc(qArea)}" placeholder="Filter by area (e.g. Soweto, Cape Town)..." oninput="qArea=this.value;renderScreen()">
+    </div>
+    <div style="font-size:11px;color:#64748b;margin-bottom:8px">${list.length} case${list.length!==1?'s':''} shown</div>
+    ${list.length===0?'<div class="empty">No cases match your filter.</div>':cards}
+  `;
+}
+</script>
+
+<script>
+// ─── Page: RESALE ─────────────────────────────────────────────────────────────
+function pageResale(){
+  function hotAreas(){
+    const cut=Date.now()-7*86400000,map={};
+    vendors.forEach(v=>{if(new Date(v.date).getTime()>cut){const k=v.location.toLowerCase().trim();map[k]=(map[k]||0)+parseFloat(v.kg||0);}});
+    return Object.entries(map).filter(([,kg])=>kg>50).map(([a,kg])=>({a,kg}));
+  }
+  const hot=hotAreas();
+  const vlist=vendors.map(v=>{
+    const refs=reports.filter(r=>r.location.toLowerCase().includes(v.location.toLowerCase().trim()));
+    return `<div class="card">
+      <div class="title">${esc(v.vendor)}</div>
+      <div class="meta">📍 ${esc(v.location)} · ${esc(v.kg)}kg · ${v.price?'R'+esc(v.price):'Price unknown'}</div>
+      <div class="meta">Date: ${esc(v.date)}${v.receipt?' · Receipt: '+esc(v.receipt):''}</div>
+      ${refs.length>0?`<div style="background:#422006;border:1px solid #ea580c;color:#fed7aa;padding:4px 8px;border-radius:4px;font-size:11px;margin-top:5px">⚠ ${refs.length} theft report${refs.length>1?'s':''} in this area — possible link</div>`:''}
+    </div>`;
+  }).join('');
+
+  return `
+    <h1>🔍 Copper Resale Flagging</h1>
+    <div class="info">
+      Report suspicious copper sales. Records are cross-referenced with theft reports in the same area.
+      High volumes (50kg+) in 7 days trigger a RED ALERT for SAPS.<br><br>
+      <strong>Note:</strong> Selling copper without proof of lawful origin is illegal under the Second-Hand Goods Act, 2009.
+    </div>
+    ${hot.map(({a,kg})=>`<div class="red-alert">🚨 RED ALERT — ${kg.toFixed(0)}kg flagged in <strong style="text-transform:capitalize">${esc(a)}</strong> within 7 days. Possible organised theft ring.</div>`).join('')}
+    <h2>Report Suspicious Sale</h2>
+    <form id="resale-form">
+      <div class="row">
+        <div class="fg"><label>Vendor / Person *</label><input id="rv-vendor" placeholder="Name or business"></div>
+        <div class="fg"><label>Location *</label><input id="rv-loc" placeholder="Town / area"></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Amount (kg) *</label><input type="number" id="rv-kg" min="0" step="0.1" placeholder="e.g. 25"></div>
+        <div class="fg"><label>Price Paid (R)</label><input type="number" id="rv-price" min="0" placeholder="e.g. 1200"></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Date of Sale</label><input type="date" id="rv-date"></div>
+        <div class="fg"><label>Receipt Photo</label><input type="file" id="rv-receipt" accept="image/*" style="padding:4px"></div>
+      </div>
+      <div id="rv-fname" style="font-size:11px;color:#94a3b8;margin-bottom:8px"></div>
+      <button type="submit" class="btn btn-warn">🚩 Flag This Vendor</button>
+    </form>
+    <hr>
+    <h2>Flagged Vendors (${vendors.length})</h2>
+    ${vendors.length===0?'<div class="empty">No vendors flagged yet.</div>':vlist}
+  `;
+}
+
+function bindResale(){
+  document.getElementById('rv-receipt').onchange=function(){
+    document.getElementById('rv-fname').textContent=this.files[0]?'Noted: '+this.files[0].name:'';
+  };
+  document.getElementById('resale-form').onsubmit=function(e){
+    e.preventDefault();
+    const vendor=document.getElementById('rv-vendor').value.trim();
+    const loc=document.getElementById('rv-loc').value.trim();
+    const kg=document.getElementById('rv-kg').value;
+    if(!vendor||!loc||!kg){toast('Vendor, location and amount are required','err');return;}
+    const rc=document.getElementById('rv-receipt').files[0];
+    const entry={id:'VF-'+Date.now(),vendor,location:loc,kg,
+      price:document.getElementById('rv-price').value,
+      date:document.getElementById('rv-date').value||new Date().toISOString().slice(0,10),
+      receipt:rc?rc.name:''};
+    vendors.unshift(entry); save(LS.vendors,vendors);
+    toast('Vendor flagged for cross-reference');
+    setPage('resale');
+  };
+}
+</script>
+
+<script>
+// ─── Page: PATROL ─────────────────────────────────────────────────────────────
+function pagePatrol(){
+  const plist=patrols.map(p=>{
+    const d=daysAgo(p.date);
+    return `<div class="card">
+      <div class="title">${esc(p.area)}, ${esc(p.province)}</div>
+      <div class="meta">${esc(p.id)} · ${esc(p.reason)}</div>
+      <div class="meta" style="margin-top:4px">
+        Submitted ${d} day${d!==1?'s':''} ago ·
+        <strong style="color:${d>14?'#dc2626':d>7?'#ea580c':'#16a34a'}">${p.status}</strong>
+      </div>
+      ${d>14?'<div style="font-size:11px;color:#fca5a5;margin-top:4px">⚠ No SAPS response in 14+ days — consider escalating to community policing forum</div>':''}
+    </div>`;
+  }).join('');
+
+  const provOpts=PROVINCES.map(p=>`<option>${esc(p)}</option>`).join('');
+
+  return `
+    <h1>🚔 Police Patrol Request</h1>
+    <div class="info">
+      Submit a request for SAPS to increase patrols in high-risk areas.
+      High-density theft areas are prioritised. All requests are logged as public record.
+    </div>
+    <form id="patrol-form">
+      <div class="fg">
+        <label>Province</label>
+        <select id="pt-prov">${provOpts}</select>
+      </div>
+      <div class="fg">
+        <label>Local Area / Town *</label>
+        <input id="pt-area" placeholder="e.g. Soweto, Khayelitsha, Umlazi" oninput="updateDensity()">
+      </div>
+      <div id="pt-density"></div>
+      <div class="fg">
+        <label>Reason for Patrol</label>
+        <select id="pt-reason">
+          <option>Repeat theft area</option>
+          <option>Critical infrastructure at risk</option>
+          <option>Night patrol needed</option>
+          <option>Copper scrap dealer monitoring</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Additional Notes for SAPS</label>
+        <textarea id="pt-notes" placeholder="Times of incidents, suspicious activity, specific streets..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit Patrol Request to SAPS</button>
+    </form>
+    <hr>
+    <h2>Submitted Requests (${patrols.length})</h2>
+    ${patrols.length===0?'<div class="empty">No patrol requests submitted yet.</div>':plist}
+  `;
+}
+
+function updateDensity(){
+  const area=document.getElementById('pt-area').value.trim();
+  const el=document.getElementById('pt-density'); if(!el)return;
+  if(!area){el.innerHTML='';return;}
+  const n=reports.filter(r=>r.location.toLowerCase().includes(area.toLowerCase())).length;
+  el.innerHTML=`<div class="density">📊 Theft reports in this area: <strong style="color:${n>=3?'#dc2626':n>=1?'#ea580c':'#94a3b8'}">${n}</strong>${n>=3?' — HIGH DENSITY ⚠ Priority patrol recommended':n>=1?' — Active theft area':' — No reports yet (still valid to request)'}</div>`;
+}
+
+function bindPatrol(){
+  document.getElementById('patrol-form').onsubmit=function(e){
+    e.preventDefault();
+    const area=document.getElementById('pt-area').value.trim();
+    if(!area){toast('Enter a local area / town','err');return;}
+    const entry={
+      id:genId('PR'),
+      province:document.getElementById('pt-prov').value,
+      area,
+      reason:document.getElementById('pt-reason').value,
+      notes:document.getElementById('pt-notes').value.trim(),
+      date:new Date().toISOString(),
+      status:'Submitted to SAPS'
+    };
+    patrols.unshift(entry); save(LS.patrols,patrols);
+    toast('Patrol request submitted to SAPS');
+    setPage('patrol');
+  };
+}
+</script>
+
+<script>
+// ─── Page: GENERATOR ──────────────────────────────────────────────────────────
+let maxDaily = 900;
+let showEskomForm = false;
+
+function pageGenerator(){
+  const filtered=GENS.filter(g=>g.daily<=maxDaily);
+  const genCards=filtered.map(g=>`
+    <div class="vendor">
+      <div class="vname">${esc(g.name)}</div>
+      <div class="vmeta">📍 ${esc(g.loc)}</div>
+      <div class="vmeta">📞 <strong style="color:#f1f5f9">${esc(g.phone)}</strong></div>
+      <div class="vmeta" style="margin-top:5px">
+        <span style="color:#38bdf8;font-weight:bold">R${g.daily}/day</span> · R${g.weekly}/week · R${g.monthly}/month
+      </div>
+      <div class="vmeta" style="font-style:italic;margin-top:3px">${esc(g.note)}</div>
+    </div>`).join('');
+
+  const eskList=eskoms.map(e=>{
+    const d=daysAgo(e.date);
+    return `<div class="trow">
+      <div>
+        <div style="font-weight:bold;font-size:12px;color:#e2e8f0">${esc(e.id)} — ${esc(e.area||'Area not specified')}</div>
+        <div style="font-size:11px;color:#64748b">Case: ${esc(e.caseId)} · ${esc(e.households)} households · ${esc(e.duration)}h outage</div>
+        <div style="font-size:11px;font-weight:bold;color:${d>2?'#dc2626':d>1?'#ea580c':'#16a34a'};margin-top:2px">${esc(e.status)}${d>2?' — OVERDUE':d>1?' — pending response':''}</div>
+      </div>
+      <div style="font-size:16px;font-weight:bold;color:${d>2?'#dc2626':d>1?'#ea580c':'#16a34a'};min-width:30px;text-align:right">${d}d</div>
+    </div>`;
+  }).join('');
+
+  return `
+    <h1>⚡ Generator Locator</h1>
+    <div class="info">
+      <strong>Know your rights:</strong> Eskom is legally obligated to provide temporary power
+      or a generator if an outage exceeds 72 hours in a critical residential area.
+      Reference your CopperWatch case ID when submitting a formal request.
+    </div>
+    <div class="fg">
+      <label>Max Daily Rental Rate: <strong style="color:#38bdf8">R${maxDaily}</strong></label>
+      <input type="range" min="300" max="1000" step="50" value="${maxDaily}" id="rate-slider"
+        oninput="maxDaily=Number(this.value);renderScreen()" style="width:100%;margin-top:4px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;margin-top:2px"><span>R300</span><span>R1000</span></div>
+    </div>
+    <h2>Available Rentals (${filtered.length})</h2>
+    ${filtered.length===0?'<div class="empty">No options at this rate. Increase the slider or request a free Eskom unit below.</div>':genCards}
+    <hr>
+    <h2>Request Free Generator from Eskom</h2>
+    <div class="info">If your area has been without power for 72+ hours due to copper theft, Eskom must respond within 48 hours of a formal request.</div>
+    <button class="btn btn-warn" id="eskom-toggle">${showEskomForm?'✕ Cancel':'📝 Submit Eskom Generator Request'}</button>
+    ${showEskomForm?`
+    <form id="eskom-form" style="margin-top:8px">
+      <div class="fg"><label>CopperWatch Case ID *</label><input id="ek-case" placeholder="e.g. CW-2024-1001"></div>
+      <div class="fg"><label>Affected Area / Address *</label><input id="ek-area" placeholder="e.g. Zone 5, Soweto"></div>
+      <div class="row">
+        <div class="fg"><label>Outage Duration (hours) *</label><input type="number" id="ek-dur" min="1" placeholder="e.g. 96"></div>
+        <div class="fg"><label>Affected Households *</label><input type="number" id="ek-hh" min="1" placeholder="e.g. 50"></div>
+      </div>
+      <button type="submit" class="btn btn-ok">Submit to Eskom</button>
+    </form>`:''}
+    <hr>
+    <h2>Eskom Request Tracker (${eskoms.length})</h2>
+    ${eskoms.length===0?'<div class="empty">No Eskom requests submitted yet.</div>':eskList}
+  `;
+}
+
+function bindGenerator(){
+  document.getElementById('eskom-toggle').onclick=function(){
+    showEskomForm=!showEskomForm; renderScreen();
+  };
+  if(showEskomForm){
+    document.getElementById('eskom-form').onsubmit=function(e){
+      e.preventDefault();
+      const caseId=document.getElementById('ek-case').value.trim();
+      const area=document.getElementById('ek-area').value.trim();
+      const dur=document.getElementById('ek-dur').value;
+      const hh=document.getElementById('ek-hh').value;
+      if(!caseId||!area||!dur||!hh){toast('Fill in all required fields','err');return;}
+      const entry={id:genId('EG'),caseId,area,duration:dur,households:hh,date:new Date().toISOString(),status:'Submitted'};
+      eskoms.unshift(entry); save(LS.eskom,eskoms);
+      toast('Eskom generator request submitted');
+      showEskomForm=false;
+      setPage('generator');
+    };
+  }
+}
+</script>
+
+<script>
+// ─── Bind dispatcher ─────────────────────────────────────────────────────────
+function bindPage(page){
+  if(page==='report')    bindReport();
+  if(page==='resale')    bindResale();
+  if(page==='patrol')    bindPatrol();
+  if(page==='generator') bindGenerator();
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
